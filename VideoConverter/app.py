@@ -20,7 +20,7 @@ import config
 import converter
 import db
 import scanner
-BASE_DIR    = os.path.dirname(__file__)
+BASE_DIR = os.path.dirname(__file__)
 
 
 def _resolve_ffmpeg_bin_dir() -> str | None:
@@ -53,6 +53,9 @@ def _resolve_ffmpeg_bin_dir() -> str | None:
         os.path.join(user_home, "Documents", "ffmpeg", "bin"),
         os.path.join(BASE_DIR, "ffmpeg", "bin"),
         os.path.join(os.path.dirname(BASE_DIR), "ffmpeg", "bin"),
+        r"C:\ffmpeg\bin",
+        r"C:\Program Files\ffmpeg\bin",
+        r"C:\Program Files (x86)\ffmpeg\bin",
     ])
 
     seen: set[str] = set()
@@ -128,7 +131,7 @@ def _resolve_db_path() -> str:
         db_path = os.path.abspath(os.path.expanduser(override))
     else:
         local_app_data = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
-        db_dir = os.path.join(local_app_data, "VideoConverter")
+        db_dir = os.path.join(local_app_data, "VideoTools")
         db_path = os.path.join(db_dir, "conversions.db")
 
     db_dirname = os.path.dirname(db_path)
@@ -177,7 +180,7 @@ app = Flask(
     template_folder=os.path.join(BASE_DIR, "templates"),
     static_folder=os.path.join(BASE_DIR, "static"),
 )
-DB_PATH     = _resolve_db_path()
+DB_PATH = _resolve_db_path()
 db.init_db(DB_PATH)
 
 # Disable power-throttling for ffmpeg so E-cores don't cause FP overflows
@@ -2609,6 +2612,7 @@ def api_status():
     with _job_lock:
         data = dict(_job)
     data["session_started_at"] = _session_started_at
+    data["app_version"] = config.APP_VERSION
     data.update(_status_savings_fields(data))
     return jsonify(data)
 

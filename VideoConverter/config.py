@@ -4,7 +4,8 @@ All tunable constants live here.
 """
 
 # Application version shown in the UI and used for release tracking.
-APP_VERSION = "0.0.001"
+# Increment this for each user-visible change so the active build can be confirmed.
+APP_VERSION = "0.0.002"
 
 # FFmpeg encoding quality
 QSV_QUALITY = 30        # hevc_qsv global_quality (lower = better quality)

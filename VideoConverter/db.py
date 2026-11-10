@@ -6,7 +6,7 @@ SQLite persistence layer for VideoConverter.
 All access goes through this module — the rest of the app never imports sqlite3
 directly.  Uses raw sqlite3 (no ORM) for simplicity.
 
-DB file: VideoConverter/conversions.db  (next to settings.json)
+DB file: %LOCALAPPDATA%\\VideoTools\\conversions.db
 
 Schema
 ------

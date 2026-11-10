@@ -1615,6 +1615,11 @@ function _pollStatus() {
   fetch('/api/status')
     .then(r => r.json())
     .then(s => {
+      const appVersionEl = document.getElementById('appVersionLabel');
+      if (appVersionEl) {
+        const versionText = s.app_version ? `v${s.app_version}` : 'v?';
+        appVersionEl.textContent = versionText;
+      }
       _renderCurrentJob(s);
       const statusEl = document.getElementById('ffmpegStatus');
       const statusInlineEl = document.getElementById('ffmpegStatusInline');

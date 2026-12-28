@@ -13,6 +13,19 @@ def test_queue_path_index_normalizes_windows_and_forward_slash_paths():
     assert "statusByPath[_normalizePathKey(f.full_path)]" in text
 
 
+def test_folder_selection_clears_or_rejects_mismatched_stale_queue():
+    app_js = Path(__file__).resolve().parents[1] / 'static' / 'app.js'
+    text = app_js.read_text(encoding='utf-8')
+
+    assert 'const queueMatchesSelectedFolder = lastFolder' in text
+    assert "if ((s.state === 'stopped' || s.state === 'done') && lastFolder" in text
+    assert 'populateTable(_files)' in text
+    assert 'const changed = previousPath' in text
+    assert 'async function clearQueue()' in text
+    assert 'await _clearQueueOnServer()' in text
+    assert "fetch('/api/clear_queue', { method: 'POST' })" in text
+
+
 if __name__ == '__main__':
     test_queue_path_index_normalizes_windows_and_forward_slash_paths()
     print('Issue #43 path-normalization test passed')

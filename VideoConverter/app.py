@@ -2638,6 +2638,35 @@ def api_hardstop():
     return jsonify({"ok": True})
 
 
+@app.route("/api/clear_queue", methods=["POST"])
+def api_clear_queue():
+    """Clear an inactive in-memory conversion queue without touching files or the DB."""
+    with _job_lock:
+        if _job["state"] == "running":
+            return jsonify({"error": "Cannot clear the queue while conversion is running"}), 409
+        _job.update({
+            "state": "idle",
+            "current_index": 0,
+            "total": 0,
+            "current_file": "",
+            "file_started_at": 0.0,
+            "progress_pct": 0.0,
+            "fps": 0.0,
+            "eta_secs": 0,
+            "saved_mb": 0.0,
+            "encoder": "",
+            "files": [],
+            "log": [],
+            "paused": False,
+            "phase": "",
+            "ocr_batch": {"total": 0, "done": 0, "current_file": "", "files": []},
+            "steps": [],
+            "ffmpeg_status": "",
+            "ffmpeg_status_at": 0.0,
+        })
+    return jsonify({"ok": True})
+
+
 @app.route("/api/pause", methods=["POST"])
 def api_pause():
     """Suspend the ffmpeg child process."""

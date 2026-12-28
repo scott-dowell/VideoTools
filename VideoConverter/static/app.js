@@ -3982,18 +3982,39 @@ document.addEventListener('DOMContentLoaded', function() {
     .then(r => r.json())
     .then(s => {
       if (!s.files || s.files.length === 0 || s.state === 'idle') return;
+      const lastFolder = localStorage.getItem('vc_last_folder');
+      const queueMatchesSelectedFolder = lastFolder
+        ? s.files.every(f => {
+            const p = _normalizePathKey(f.full_path);
+            const root = _normalizePathKey(lastFolder);
+            return p === root || p.startsWith(root + '/');
+          })
+        : true;
+      if ((s.state === 'stopped' || s.state === 'done') && lastFolder && !queueMatchesSelectedFolder) {
+        _files = [];
+        _fileIndexByPath = {};
+        populateTable(_files);
+        updateStats(_files);
+        setButtonStates('idle');
+        addLog('Previous queue belonged to another folder. Queue cleared; scan or load the selected folder.', 'warn');
+        return;
+      }
       // Restore the file list from the persisted job state
       _files = s.files.map(f => Object.assign({}, f));
+      _fileIndexByPath = {};
+      _files.forEach((f, i) => { _fileIndexByPath[_normalizePathKey(f.full_path)] = i; });
+      populateTable(_files);
       const autoScanToggle = document.getElementById('autoScanNewToggle');
       if (autoScanToggle && s.auto_scan_new !== undefined) {
         autoScanToggle.checked = !!s.auto_scan_new;
         localStorage.setItem(_AUTO_SCAN_STORAGE_KEY, autoScanToggle.checked ? '1' : '0');
       }
-      // Guess the root folder from the first file path
-      const firstPath = (_files[0] || {}).full_path || '';
-      const folderGuess = firstPath.replace(/[\\/][^\\/]+$/, '');
-      if (folderGuess) {
-        setCurrentFolder(folderGuess);
+      if (!lastFolder) {
+        if (s.auto_scan_root) {
+          setCurrentFolder(s.auto_scan_root);
+        } else {
+          setCurrentFolder('');
+        }
       }
       setSortBy(_sortBy);
       updateStats(_files);
@@ -4015,12 +4036,31 @@ document.addEventListener('DOMContentLoaded', function() {
 // Re-scan current folder
 // ============================================================
 function setCurrentFolder(path) {
+  const previousPath = _currentScanPath;
   if (!path) {
     _currentScanPath = null;
     _currentScanPathValid = false;
+    if (previousPath) {
+      _cancelProbeStream();
+      _files = [];
+      _fileIndexByPath = {};
+      populateTable(_files);
+      updateStats(_files);
+    }
     document.getElementById('folderPath').textContent = 'No folder selected';
     setButtonStates(_appState === 'running' || _appState === 'scanning' ? _appState : 'idle');
     return;
+  }
+  const changed = previousPath
+    ? _normalizePathForCompare(previousPath) !== _normalizePathForCompare(path)
+    : true;
+  if (changed && _appState !== 'running' && _appState !== 'scanning') {
+    _cancelProbeStream();
+    _files = [];
+    _fileIndexByPath = {};
+    populateTable(_files);
+    updateStats(_files);
+    setButtonStates('idle');
   }
   _currentScanPath = path;
   _currentScanPathValid = true;
@@ -4332,8 +4372,14 @@ function selectFolder(path) {
 }
 
 // Modal action handlers
-function confirmFolder() {
+async function confirmFolder() {
   if (!_selectedPath) return;
+  const changed = !_currentScanPath
+    ? true
+    : _normalizePathForCompare(_currentScanPath) !== _normalizePathForCompare(_selectedPath);
+  if (changed && _appState !== 'running' && _appState !== 'scanning') {
+    await _clearQueueOnServer();
+  }
   setCurrentFolder(_selectedPath);
   if (_modal) _modal.hide();
 
@@ -4359,6 +4405,37 @@ function prepSelectedFolder() {
 async function loadSelectedFolder() {
   if (!_currentScanPath) return;
   await loadFromDb(_currentScanPath);
+}
+
+async function clearQueue() {
+  if (_appState === 'running' || _appState === 'scanning') {
+    addLog('Stop the current conversion or scan before clearing the queue.', 'warn');
+    return;
+  }
+  if (!window.confirm('Clear the displayed queue without deleting or changing any video files?')) return;
+  const cleared = await _clearQueueOnServer();
+  if (!cleared) return;
+  _cancelProbeStream();
+  _files = [];
+  _fileIndexByPath = {};
+  populateTable(_files);
+  updateStats(_files);
+  setButtonStates('idle');
+  addLog('Queue cleared.', 'ok');
+}
+
+async function _clearQueueOnServer() {
+  try {
+    const resp = await fetch('/api/clear_queue', { method: 'POST' });
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      throw new Error(data.error || ('HTTP ' + resp.status));
+    }
+    return true;
+  } catch (e) {
+    addLog('Clear queue failed: ' + e, 'err');
+    return false;
+  }
 }
 
 function modalActionAnalyse() {

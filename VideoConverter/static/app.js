@@ -46,6 +46,7 @@ let _subtitleLikelyPending = new Set();
 let _detailsProbePending = new Set();
 const _QUEUE_COL_COUNT = 18;
 const _AUTO_SCAN_STORAGE_KEY = 'vc_auto_scan_new';
+const _QUEUE_SNAPSHOT_STORAGE_KEY = 'vc_queue_snapshot_v1';
 let _scanPhase1LastUiAt = 0;
 let _scanPhase1LastFound = 0;
 let _scanPhase1LastFolder = '';
@@ -56,6 +57,36 @@ let _hashMatchFlushPending = false;
 function _normalizePathKey(path) {
   if (!path) return '';
   return String(path).replace(/\\/g, '/').replace(/\/+/g, '/').replace(/\/+$/, '').toLowerCase();
+}
+
+function _saveQueueSnapshot() {
+  if (!_currentScanPath) return;
+  try {
+    localStorage.setItem(_QUEUE_SNAPSHOT_STORAGE_KEY, JSON.stringify({
+      folder: _currentScanPath,
+      files: _files,
+    }));
+  } catch (e) {
+    // A snapshot is only a reload convenience; the live queue remains in memory.
+  }
+}
+
+function _restoreQueueSnapshot(folder) {
+  if (!folder) return null;
+  try {
+    const snapshot = JSON.parse(localStorage.getItem(_QUEUE_SNAPSHOT_STORAGE_KEY) || 'null');
+    if (!snapshot || !Array.isArray(snapshot.files)) return null;
+    if (_normalizePathKey(snapshot.folder) !== _normalizePathKey(folder)) return null;
+    return snapshot.files;
+  } catch (e) {
+    return null;
+  }
+}
+
+function _clearQueueSnapshot() {
+  try {
+    localStorage.removeItem(_QUEUE_SNAPSHOT_STORAGE_KEY);
+  } catch (e) {}
 }
 
 // Estimation background task state
@@ -728,6 +759,7 @@ function updateStats(files) {
   if (lsEl) lsEl.textContent = total.lowSavings;
 
   _updateSessionCard();
+  _saveQueueSnapshot();
 }
 
 function _refreshQueueStateFromFiles() {
@@ -1006,6 +1038,7 @@ function scanFolder(path) {
   if (estStrip) estStrip.classList.add('d-none');
   _files = [];
   _fileIndexByPath = {};
+  _clearQueueSnapshot();
   _probeTotal = 0;
   _probeDone  = 0;
   _hashTotal  = 0;
@@ -1060,6 +1093,7 @@ function scanFolder(path) {
       });
       _appendRows(msg.files, startIdx);
       updateStats(_files);
+      _saveQueueSnapshot();
       _scanStripPhase1(_files.length, msg.folder, true);
     } else if (msg.type === 'scan_progress') {
       const found = Number.isFinite(msg.found_files) ? msg.found_files : _files.length;
@@ -1099,6 +1133,7 @@ function scanFolder(path) {
       f.bitrate_kbps = msg.bitrate_kbps || (msg.streams && msg.streams.video
         ? Math.round((msg.streams.video.bitrate || 0) / 1000) : 0);
       _updateRowProbe(idx, f);
+      _saveQueueSnapshot();
       _probeDone++;
       _probePhaseDone++;
       _scanStripProbeProgress('Probing');
@@ -1122,6 +1157,7 @@ function scanFolder(path) {
       _files.forEach((f, i) => { _fileIndexByPath[_normalizePathKey(f.full_path)] = i; });
       const tr = document.getElementById('row-' + idx);
       if (tr) tr.remove();
+      _saveQueueSnapshot();
       // Re-index remaining row id attributes
       document.querySelectorAll('#queueBody tr[id^="row-"]').forEach((row, i) => {
         row.id = 'row-' + i;
@@ -1177,6 +1213,7 @@ function scanFolder(path) {
       _scanStripHide();
       const totalGB = (msg.total_mb / 1024).toFixed(1);
       document.getElementById('totalSizeLabel').textContent = totalGB + ' GB total';
+      _saveQueueSnapshot();
       setSortBy(_sortBy);
     } else if (msg.type === 'warning') {
       addLog('Skipped: ' + msg.message, 'warn');
@@ -1324,6 +1361,7 @@ function _flushHashMatchUpdates() {
   }
 
   if (changed) updateStats(_files);
+  if (changed) _saveQueueSnapshot();
   if (_hashMatchQueue.length > 0) {
     _hashMatchFlushPending = true;
     requestAnimationFrame(_flushHashMatchUpdates);
@@ -2058,6 +2096,7 @@ function trashFile(index, path) {
       _files.splice(index, 1);
       populateTable(_files);
       updateStats(_files);
+      _saveQueueSnapshot();
     } else {
       alert('Delete failed: ' + (d.error || 'unknown error'));
     }
@@ -3981,26 +4020,20 @@ document.addEventListener('DOMContentLoaded', function() {
   fetch('/api/status')
     .then(r => r.json())
     .then(s => {
-      if (!s.files || s.files.length === 0 || s.state === 'idle') return;
       const lastFolder = localStorage.getItem('vc_last_folder');
-      const queueMatchesSelectedFolder = lastFolder
-        ? s.files.every(f => {
-            const p = _normalizePathKey(f.full_path);
-            const root = _normalizePathKey(lastFolder);
-            return p === root || p.startsWith(root + '/');
-          })
-        : true;
-      if ((s.state === 'stopped' || s.state === 'done') && lastFolder && !queueMatchesSelectedFolder) {
-        _files = [];
-        _fileIndexByPath = {};
-        populateTable(_files);
-        updateStats(_files);
-        setButtonStates('idle');
-        addLog('Previous queue belonged to another folder. Queue cleared; scan or load the selected folder.', 'warn');
-        return;
+      let recoveredFiles = null;
+      if (s.state === 'running' && Array.isArray(s.files) && s.files.length > 0) {
+        recoveredFiles = s.files.map(f => Object.assign({}, f));
+      } else if (lastFolder) {
+        recoveredFiles = _restoreQueueSnapshot(lastFolder);
       }
-      // Restore the file list from the persisted job state
-      _files = s.files.map(f => Object.assign({}, f));
+      if (!recoveredFiles && Array.isArray(s.files) && s.files.length > 0) {
+        recoveredFiles = s.files.map(f => Object.assign({}, f));
+      }
+      if (!recoveredFiles) return;
+
+      // Restore the file list from an active job or the most recent folder scan.
+      _files = recoveredFiles;
       _fileIndexByPath = {};
       _files.forEach((f, i) => { _fileIndexByPath[_normalizePathKey(f.full_path)] = i; });
       populateTable(_files);
@@ -4365,6 +4398,7 @@ async function confirmFolder() {
   if (changed && _appState !== 'running' && _appState !== 'scanning') {
     const cleared = await _clearQueueOnServer();
     if (cleared) {
+      _clearQueueSnapshot();
       _cancelProbeStream();
       _files = [];
       _fileIndexByPath = {};
@@ -4408,6 +4442,7 @@ async function clearQueue() {
   if (!window.confirm('Clear the displayed queue without deleting or changing any video files?')) return;
   const cleared = await _clearQueueOnServer();
   if (!cleared) return;
+  _clearQueueSnapshot();
   _cancelProbeStream();
   _files = [];
   _fileIndexByPath = {};

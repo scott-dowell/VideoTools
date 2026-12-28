@@ -428,9 +428,28 @@ def upsert_pending(
 def update_source_path(record_id: int, new_source_path: str) -> None:
     """Update source_path on a record whose file has been moved/renamed."""
     with _connect() as conn:
+        row = conn.execute(
+            "SELECT source_mtime FROM conversions WHERE id = ?",
+            (record_id,),
+        ).fetchone()
+        if not row:
+            return
+        new_source_path = _norm(new_source_path)
+        conflict = conn.execute(
+            """
+            SELECT id FROM conversions
+             WHERE source_path = ? AND source_mtime = ? AND id != ?
+            """,
+            (new_source_path, row["source_mtime"], record_id),
+        ).fetchone()
+        if conflict:
+            conn.execute(
+                "DELETE FROM conversions WHERE id = ?",
+                (conflict["id"],),
+            )
         conn.execute(
             "UPDATE conversions SET source_path = ? WHERE id = ?",
-            (_norm(new_source_path), record_id),
+            (new_source_path, record_id),
         )
 
 
@@ -442,6 +461,25 @@ def update_mtime(record_id: int, new_mtime: float) -> None:
     so future scans will match directly without needing hash-check.
     """
     with _connect() as conn:
+        row = conn.execute(
+            "SELECT source_path FROM conversions WHERE id = ?",
+            (record_id,),
+        ).fetchone()
+        if not row:
+            return
+        source_path = row["source_path"]
+        conflict = conn.execute(
+            """
+            SELECT id FROM conversions
+             WHERE source_path = ? AND source_mtime = ? AND id != ?
+            """,
+            (source_path, new_mtime, record_id),
+        ).fetchone()
+        if conflict:
+            conn.execute(
+                "DELETE FROM conversions WHERE id = ?",
+                (conflict["id"],),
+            )
         conn.execute(
             "UPDATE conversions SET source_mtime = ? WHERE id = ?",
             (new_mtime, record_id),

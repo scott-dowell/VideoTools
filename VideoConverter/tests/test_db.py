@@ -91,6 +91,30 @@ def test_upsert_pending_different_mtime_new_row(fresh_db):
     assert row_new is not None
 
 
+def test_update_mtime_resolves_existing_unique_key(fresh_db):
+    """Hash-matched moved files must not raise UNIQUE constraint violations."""
+    old_id = db.upsert_pending("/data/old.mkv", 1_000.0)
+    target_id = db.upsert_pending("/data/new.mkv", 2_000.0)
+
+    db.update_source_path(old_id, "/data/new.mkv")
+    db.update_mtime(old_id, 2_000.0)
+
+    import sqlite3
+    with sqlite3.connect(fresh_db) as conn:
+        exact = conn.execute(
+            "SELECT id FROM conversions WHERE source_path=? AND source_mtime=?",
+            ("/data/new.mkv", 2_000.0),
+        ).fetchall()
+        remaining = conn.execute(
+            "SELECT id FROM conversions WHERE id=?",
+            (target_id,),
+        ).fetchall()
+
+    assert len(exact) == 1
+    assert exact[0][0] == old_id
+    assert remaining == []
+
+
 def test_upsert_pending_stores_anime_mode(fresh_db):
     """anime_mode=True is persisted on insert."""
     import sqlite3

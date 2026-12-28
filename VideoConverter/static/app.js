@@ -4019,6 +4019,10 @@ document.addEventListener('DOMContentLoaded', function() {
       setSortBy(_sortBy);
       updateStats(_files);
       if (s.state === 'running') {
+        const recoveryFolder = s.auto_scan_root
+          || lastFolder
+          || ((s.files[0] || {}).full_path || '').replace(/[\\/][^\\/]+$/, '');
+        if (recoveryFolder) setCurrentFolder(recoveryFolder);
         setButtonStates('running');
         _startPolling();
         addLog('Reconnected to running conversion.', 'info');
@@ -4036,31 +4040,12 @@ document.addEventListener('DOMContentLoaded', function() {
 // Re-scan current folder
 // ============================================================
 function setCurrentFolder(path) {
-  const previousPath = _currentScanPath;
   if (!path) {
     _currentScanPath = null;
     _currentScanPathValid = false;
-    if (previousPath) {
-      _cancelProbeStream();
-      _files = [];
-      _fileIndexByPath = {};
-      populateTable(_files);
-      updateStats(_files);
-    }
     document.getElementById('folderPath').textContent = 'No folder selected';
     setButtonStates(_appState === 'running' || _appState === 'scanning' ? _appState : 'idle');
     return;
-  }
-  const changed = previousPath
-    ? _normalizePathForCompare(previousPath) !== _normalizePathForCompare(path)
-    : true;
-  if (changed && _appState !== 'running' && _appState !== 'scanning') {
-    _cancelProbeStream();
-    _files = [];
-    _fileIndexByPath = {};
-    populateTable(_files);
-    updateStats(_files);
-    setButtonStates('idle');
   }
   _currentScanPath = path;
   _currentScanPathValid = true;
@@ -4378,7 +4363,15 @@ async function confirmFolder() {
     ? true
     : _normalizePathForCompare(_currentScanPath) !== _normalizePathForCompare(_selectedPath);
   if (changed && _appState !== 'running' && _appState !== 'scanning') {
-    await _clearQueueOnServer();
+    const cleared = await _clearQueueOnServer();
+    if (cleared) {
+      _cancelProbeStream();
+      _files = [];
+      _fileIndexByPath = {};
+      populateTable(_files);
+      updateStats(_files);
+      setButtonStates('idle');
+    }
   }
   setCurrentFolder(_selectedPath);
   if (_modal) _modal.hide();

@@ -20,7 +20,7 @@ def test_folder_selection_clears_or_rejects_mismatched_stale_queue():
     assert 'const queueMatchesSelectedFolder = lastFolder' in text
     assert "if ((s.state === 'stopped' || s.state === 'done') && lastFolder" in text
     assert 'populateTable(_files)' in text
-    assert 'const changed = previousPath' in text
+    assert 'const recoveryFolder = s.auto_scan_root' in text
     assert 'async function clearQueue()' in text
     assert 'await _clearQueueOnServer()' in text
     assert "fetch('/api/clear_queue', { method: 'POST' })" in text

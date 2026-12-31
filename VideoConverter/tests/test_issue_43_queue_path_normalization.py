@@ -27,6 +27,22 @@ def test_folder_selection_clears_or_rejects_mismatched_stale_queue():
     assert 'function _restoreQueueSnapshot(folder)' in text
 
 
+def test_control_and_folder_actions_use_three_column_grid():
+    template = Path(__file__).resolve().parents[1] / 'templates' / 'index.html'
+    style = Path(__file__).resolve().parents[1] / 'static' / 'style.css'
+    html = template.read_text(encoding='utf-8')
+    css = style.read_text(encoding='utf-8')
+
+    for button_id in (
+        'startBtn', 'pauseBtn', 'stopBtn', 'estimateBtn', 'hstopBtn',
+        'rescanBtn', 'loadBtn', 'clearQueueBtn', 'cleanupBtn', 'analyseBtn', 'prepBtn',
+    ):
+        assert f'id="{button_id}"' in html
+    assert html.count('compact-action-grid') >= 2
+    assert html.count('class="col-4"') >= 10
+    assert 'min-height: 31px' in css
+
+
 if __name__ == '__main__':
     test_queue_path_index_normalizes_windows_and_forward_slash_paths()
     print('Issue #43 path-normalization test passed')

@@ -165,6 +165,13 @@ tr.drag-over > td { background-color: rgba(29,109,224,.15) !important;
               font-size:0.78rem !important; padding:.25rem .5rem !important; }
 .btn-hstop:hover:not(:disabled)  { color:#f85149 !important; border-color:#f85149 !important;
                                    background:rgba(248,81,73,.12) !important; }
+.compact-action-grid .compact-action-button {
+  min-height: 31px;
+  padding: .28rem .35rem;
+  font-size: .72rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}
 /* Filter chips */
 .chip { display:inline-flex; align-items:center; gap:.35rem; font-size:.75rem;
   padding:.22rem .65rem; border-radius:2rem; border:1px solid var(--bs-border-color);

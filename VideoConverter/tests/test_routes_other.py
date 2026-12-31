@@ -240,6 +240,16 @@ def test_top_stats_row_has_no_extra_bottom_margin(client):
     assert '<div class="row g-3">' in html
 
 
+def test_light_page_and_job_card_spacing():
+    base = Path(__file__).resolve().parents[1]
+    css = (base / "static" / "style.css").read_text(encoding="utf-8")
+    html = (base / "templates" / "index.html").read_text(encoding="utf-8")
+    assert '[data-bs-theme="light"] body { background:#ffffff;' in css
+    assert '#jobCardBody.accordion-body {' in css
+    assert 'padding:10px 12px 12px !important;' in css
+    assert 'id="jobCardBody"' in html
+
+
 def test_preview_pane_elements_are_in_template(client):
     html = client.get("/").get_data(as_text=True)
     assert 'class="row g-3 mb-3 main-top-layout"' in html

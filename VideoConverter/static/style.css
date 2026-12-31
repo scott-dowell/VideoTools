@@ -211,6 +211,9 @@ body.preview-resizing, body.preview-resizing * { cursor:row-resize !important; u
   flex-direction:column;
 }
 #jobCardBody.accordion-body { overflow-y:auto; }
+#jobCardBody.accordion-body {
+  padding:10px 12px 12px !important;
+}
 #logCardBody.accordion-body { overflow:hidden; }
 .preview-accordion-body { padding:10px; }
 [data-bs-theme="light"] .preview-pane { background:#fff; border-color:#dee2e6; }
@@ -433,7 +436,7 @@ tr.drag-over > td { background-color: rgba(29,109,224,.15) !important;
 ::-webkit-scrollbar-thumb { background:#30363d; border-radius:3px; }
 
 /* ---- Light mode overrides ---- */
-[data-bs-theme="light"] body { background:#f6f8fa; color:#24292f; }
+[data-bs-theme="light"] body { background:#ffffff; color:#24292f; }
 [data-bs-theme="light"] .navbar { background:#ffffff !important; border-bottom:1px solid #d0d7de; }
 [data-bs-theme="light"] .card { background:#ffffff; border-color:#d0d7de; }
 [data-bs-theme="light"] .card-header { background:#f6f8fa; border-bottom-color:#d0d7de; color:#24292f; }

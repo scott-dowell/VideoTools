@@ -208,11 +208,13 @@ def test_controls_folder_action_layout_has_no_heading(client):
     html = client.get("/").get_data(as_text=True)
     assert 'Folder Actions</div>' not in html
     assert '<div class="border-top pt-2 mt-2">' in html
+    assert 'controls-row-3' in html
+    assert html.count('controls-row-4') == 2
     assert html.index('id="rescanBtn"') < html.index('id="loadBtn"') < html.index('id="clearQueueBtn"')
     assert html.index('id="clearQueueBtn"') < html.index('id="startBtn"')
     assert html.index('id="startBtn"') < html.index('id="pauseBtn"') < html.index('id="stopBtn"')
-    assert html.index('id="stopBtn"') < html.index('id="estimateBtn"') < html.index('id="hstopBtn"')
-    assert html.index('id="hstopBtn"') < html.index('id="cleanupBtn"') < html.index('id="analyseBtn"') < html.index('id="prepBtn"')
+    assert html.index('id="stopBtn"') < html.index('id="hstopBtn"') < html.index('id="estimateBtn"')
+    assert html.index('id="estimateBtn"') < html.index('id="cleanupBtn"') < html.index('id="analyseBtn"') < html.index('id="prepBtn"')
 
 
 def test_folder_actions_require_valid_path_gate():

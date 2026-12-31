@@ -204,6 +204,14 @@ def test_index_folder_modal_is_selection_only_and_actions_are_in_controls(client
     assert 'id="prepBtn"' in html
 
 
+def test_controls_folder_action_layout_has_no_heading(client):
+    html = client.get("/").get_data(as_text=True)
+    assert 'Folder Actions</div>' not in html
+    assert '<div class="border-top pt-2 mt-2">' in html
+    assert html.index('id="rescanBtn"') < html.index('id="loadBtn"') < html.index('id="clearQueueBtn"')
+    assert html.index('id="clearQueueBtn"') < html.index('id="cleanupBtn"')
+
+
 def test_folder_actions_require_valid_path_gate():
     """Folder actions must gate on path validity, not only path presence."""
     js_path = Path(__file__).resolve().parents[1] / "static" / "app.js"

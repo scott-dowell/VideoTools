@@ -264,6 +264,10 @@ def test_preview_pane_elements_are_in_template(client):
     assert 'id="logToggleBtn"' in html
     assert 'id="logCardBody"' in html
     assert 'id="rightColumn"' in html
+    js = (Path(__file__).resolve().parents[1] / "static" / "app.js").read_text(encoding="utf-8")
+    assert 'function _unloadPreview()' in js
+    assert "player.removeAttribute('src')" in js
+    assert "_unloadPreview();" in js
 
 
 # ---------------------------------------------------------------------------

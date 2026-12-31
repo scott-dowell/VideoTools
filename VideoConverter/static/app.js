@@ -71,9 +71,28 @@ function _updatePreviewVisibility() {
   return;
 }
 
-function _setRightAccordion(openName) {
+function _unloadPreview() {
+  const player = document.getElementById('videoPreviewPlayer');
+  const timeline = document.getElementById('previewTimeline');
+  if (player) {
+    try { player.pause(); } catch (e) {}
+    player.removeAttribute('src');
+    player.load();
+  }
+  if (timeline) timeline.value = '0';
+  _previewIndex = -1;
+  document.querySelectorAll('#queueBody tr.row-preview-selected').forEach(row => row.classList.remove('row-preview-selected'));
+}
+
+function _setRightAccordion(openName, force = false) {
   const valid = ['preview', 'job', 'log'];
-  if (!valid.includes(openName)) openName = 'preview';
+  if (!valid.includes(openName) && openName !== null) openName = 'preview';
+  if (!force && openName) {
+    const names = { preview: 'previewAccordion', job: 'currentJobCard', log: 'logCard' };
+    const panel = document.getElementById(names[openName]);
+    if (panel && panel.classList.contains('open')) openName = null;
+  }
+  if (openName !== 'preview') _unloadPreview();
   const names = { preview: 'previewAccordion', job: 'currentJobCard', log: 'logCard' };
   const toggles = { preview: 'previewAccordionToggle', job: 'jobAccordionToggle', log: 'logToggleBtn' };
   valid.forEach(name => {
@@ -117,7 +136,7 @@ function selectPreviewFile(index) {
     player.load();
     player.play().catch(() => {});
   }
-  _setRightAccordion('preview');
+  _setRightAccordion('preview', true);
 }
 
 function _initPreviewPane() {
@@ -2009,6 +2028,7 @@ function _pollStatus() {
 
 function startConversion() {
   if (_files.length === 0) return;
+  _unloadPreview();
   _cancelProbeStream();
   const anime = document.getElementById('animeMode').checked;
   const pendingFiles = _files.filter(f =>
@@ -2063,6 +2083,7 @@ function startConversion() {
 
 function estimateAll() {
   if (_files.length === 0) return;
+  _unloadPreview();
   _cancelProbeStream();
   const pendingFiles = _files.filter(f =>
     (f.status === 'pending' || f.status === 'failed') &&
@@ -3964,10 +3985,23 @@ function toggleTheme() {
       ['job', 'jobAccordionToggle'],
       ['log', 'logToggleBtn'],
     ];
+    const headers = [
+      ['preview', 'previewAccordion'],
+      ['job', 'currentJobCard'],
+      ['log', 'logCard'],
+    ];
     toggles.forEach(([name, id]) => {
       const toggle = document.getElementById(id);
       if (!toggle) return;
       toggle.addEventListener('click', () => _setRightAccordion(name));
+    });
+    headers.forEach(([name, id]) => {
+      const header = document.querySelector('#' + id + ' > .card-header');
+      if (!header) return;
+      header.addEventListener('click', event => {
+        if (event.target.closest('button')) return;
+        _setRightAccordion(name);
+      });
     });
 
     const stored = localStorage.getItem(_RIGHT_ACCORDION_STORAGE_KEY);

@@ -209,7 +209,10 @@ def test_controls_folder_action_layout_has_no_heading(client):
     assert 'Folder Actions</div>' not in html
     assert '<div class="border-top pt-2 mt-2">' in html
     assert html.index('id="rescanBtn"') < html.index('id="loadBtn"') < html.index('id="clearQueueBtn"')
-    assert html.index('id="clearQueueBtn"') < html.index('id="cleanupBtn"')
+    assert html.index('id="clearQueueBtn"') < html.index('id="startBtn"')
+    assert html.index('id="startBtn"') < html.index('id="pauseBtn"') < html.index('id="stopBtn"')
+    assert html.index('id="stopBtn"') < html.index('id="estimateBtn"') < html.index('id="hstopBtn"')
+    assert html.index('id="hstopBtn"') < html.index('id="cleanupBtn"') < html.index('id="analyseBtn"') < html.index('id="prepBtn"')
 
 
 def test_folder_actions_require_valid_path_gate():

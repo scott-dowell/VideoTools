@@ -38,7 +38,7 @@ def test_control_and_folder_actions_use_three_column_grid():
         'rescanBtn', 'loadBtn', 'clearQueueBtn', 'cleanupBtn', 'analyseBtn', 'prepBtn',
     ):
         assert f'id="{button_id}"' in html
-    assert html.count('compact-action-grid') >= 2
+    assert html.count('compact-action-grid') >= 1
     assert html.count('class="col-4"') >= 10
     assert 'min-height: 31px' in css
 

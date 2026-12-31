@@ -47,16 +47,146 @@ let _detailsProbePending = new Set();
 const _QUEUE_COL_COUNT = 18;
 const _AUTO_SCAN_STORAGE_KEY = 'vc_auto_scan_new';
 const _QUEUE_SNAPSHOT_STORAGE_KEY = 'vc_queue_snapshot_v1';
+const _PREVIEW_WIDTH_STORAGE_KEY = 'vc_preview_width';
+const _PREVIEW_HIDDEN_STORAGE_KEY = 'vc_preview_hidden';
 let _scanPhase1LastUiAt = 0;
 let _scanPhase1LastFound = 0;
 let _scanPhase1LastFolder = '';
 let _hashUiLastAt = 0;
 let _hashMatchQueue = [];
 let _hashMatchFlushPending = false;
+let _previewIndex = -1;
+let _previewPaneWidth = Number(localStorage.getItem(_PREVIEW_WIDTH_STORAGE_KEY) || 320);
+if (!Number.isFinite(_previewPaneWidth)) _previewPaneWidth = 320;
+let _previewPaneHidden = localStorage.getItem(_PREVIEW_HIDDEN_STORAGE_KEY) === 'true';
 
 function _normalizePathKey(path) {
   if (!path) return '';
   return String(path).replace(/\\/g, '/').replace(/\/+/g, '/').replace(/\/+$/, '').toLowerCase();
+}
+
+function _updatePreviewVisibility() {
+  const layout = document.getElementById('queuePreviewLayout');
+  const pane = document.getElementById('videoPreviewPane');
+  const toggle = document.getElementById('previewToggleBtn');
+  if (layout) layout.classList.toggle('preview-hidden', _previewPaneHidden);
+  if (pane) {
+    pane.classList.toggle('preview-hidden', _previewPaneHidden);
+    pane.style.flexBasis = `${_previewPaneWidth}px`;
+  }
+  if (toggle) {
+    toggle.innerHTML = _previewPaneHidden
+      ? '<i class="bi bi-layout-sidebar-inset"></i>'
+      : '<i class="bi bi-layout-sidebar-reverse"></i>';
+    toggle.title = _previewPaneHidden ? 'Show video preview' : 'Hide video preview';
+  }
+}
+
+function _setPreviewRowSelection(index) {
+  document.querySelectorAll('#queueBody tr.row-preview-selected').forEach(row => row.classList.remove('row-preview-selected'));
+  const row = document.getElementById('row-' + index);
+  if (row) row.classList.add('row-preview-selected');
+}
+
+function selectPreviewFile(index) {
+  if (index < 0 || index >= _files.length) return;
+  _previewIndex = index;
+  _setPreviewRowSelection(index);
+  const f = _files[index];
+  const player = document.getElementById('videoPreviewPlayer');
+  const title = document.getElementById('previewTitle');
+  const timeline = document.getElementById('previewTimeline');
+  const vlc = document.getElementById('previewVlcBtn');
+  if (title) title.textContent = f.name || f.full_path || 'Preview';
+  if (timeline) timeline.value = '0';
+  if (vlc) vlc.disabled = !f.full_path;
+  if (player && f.full_path) {
+    const root = _currentScanPath || f.full_path.replace(/[\\/][^\\/]+$/, '');
+    player.src = '/api/preview?root=' + encodeURIComponent(root) + '&path=' + encodeURIComponent(f.full_path);
+    player.load();
+    player.play().catch(() => {});
+  }
+  if (_previewPaneHidden) {
+    _previewPaneHidden = false;
+    localStorage.setItem(_PREVIEW_HIDDEN_STORAGE_KEY, 'false');
+  }
+  _updatePreviewVisibility();
+}
+
+function _initPreviewPane() {
+  const pane = document.getElementById('videoPreviewPane');
+  const handle = document.getElementById('previewResizeHandle');
+  const toggle = document.getElementById('previewToggleBtn');
+  const close = document.getElementById('previewCloseBtn');
+  const timeline = document.getElementById('previewTimeline');
+  const player = document.getElementById('videoPreviewPlayer');
+
+  if (toggle) toggle.addEventListener('click', () => {
+    _previewPaneHidden = !_previewPaneHidden;
+    localStorage.setItem(_PREVIEW_HIDDEN_STORAGE_KEY, String(_previewPaneHidden));
+    _updatePreviewVisibility();
+  });
+  if (close) close.addEventListener('click', () => {
+    _previewPaneHidden = true;
+    localStorage.setItem(_PREVIEW_HIDDEN_STORAGE_KEY, 'true');
+    _updatePreviewVisibility();
+  });
+  if (handle && pane) handle.addEventListener('mousedown', event => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = _previewPaneWidth;
+    document.body.classList.add('preview-resizing');
+    const onMove = moveEvent => {
+      _previewPaneWidth = Math.max(240, Math.min(window.innerWidth * 0.6, startWidth - (moveEvent.clientX - startX)));
+      pane.style.flexBasis = `${_previewPaneWidth}px`;
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      document.body.classList.remove('preview-resizing');
+      localStorage.setItem(_PREVIEW_WIDTH_STORAGE_KEY, String(_previewPaneWidth));
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+  if (timeline && player) {
+    timeline.addEventListener('input', () => {
+      if (!Number.isFinite(player.duration) || player.duration <= 0) return;
+      player.currentTime = (Number(timeline.value) / 1000) * player.duration;
+    });
+    player.addEventListener('loadedmetadata', () => { timeline.value = '0'; });
+    player.addEventListener('timeupdate', () => {
+      if (!Number.isFinite(player.duration) || player.duration <= 0) return;
+      timeline.value = String(Math.round((player.currentTime / player.duration) * 1000));
+    });
+  }
+
+  const previous = document.getElementById('previewPreviousBtn');
+  const next = document.getElementById('previewNextBtn');
+  if (previous) previous.addEventListener('click', () => {
+    if (!_files.length) return;
+    selectPreviewFile((_previewIndex - 1 + _files.length) % _files.length);
+  });
+  if (next) next.addEventListener('click', () => {
+    if (!_files.length) return;
+    selectPreviewFile((_previewIndex + 1) % _files.length);
+  });
+  const seekBack = document.getElementById('previewSeekBackBtn');
+  const seekForward = document.getElementById('previewSeekForwardBtn');
+  if (seekBack && player) seekBack.addEventListener('click', () => {
+    player.currentTime = Math.max(0, player.currentTime - 30);
+  });
+  if (seekForward && player) seekForward.addEventListener('click', () => {
+    if (Number.isFinite(player.duration)) player.currentTime = Math.min(player.duration, player.currentTime + 30);
+  });
+  const vlc = document.getElementById('previewVlcBtn');
+  if (vlc) vlc.addEventListener('click', () => {
+    if (_previewIndex >= 0 && _previewIndex < _files.length) {
+      apiOpen(_files[_previewIndex].full_path, 'play');
+    }
+  });
+
+  _updatePreviewVisibility();
 }
 
 function _saveQueueSnapshot() {
@@ -424,6 +554,11 @@ function setButtonStates(state) {
 function buildRow(f, index) {
   const tr = document.createElement('tr');
   tr.id = 'row-' + index;
+
+  tr.addEventListener('click', e => {
+    if (e.target.closest('.row-menu-btn') || e.target.closest('.drag-handle')) return;
+    selectPreviewFile(index);
+  });
 
   // Apply pre-baked state class
   if (f.status === 'done')    tr.classList.add('tr-done');
@@ -3972,6 +4107,7 @@ document.addEventListener('DOMContentLoaded', function() {
   const ss = document.getElementById('sortSelect');
   if (ss) ss.value = _sortBy;
   _updateSortDirBtn();
+  _initPreviewPane();
   const lastFolder = localStorage.getItem('vc_last_folder');
   if (lastFolder) setCurrentFolder(lastFolder);
   const autoScanToggle = document.getElementById('autoScanNewToggle');

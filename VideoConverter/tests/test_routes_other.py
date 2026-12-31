@@ -220,6 +220,20 @@ def test_folder_browser_uses_single_confirm_button():
     assert "li.addEventListener('click', () => selectFolder(currentPath));" in js
 
 
+def test_preview_pane_elements_are_in_template(client):
+    html = client.get("/").get_data(as_text=True)
+    for element_id in (
+        "queuePreviewLayout",
+        "previewToggleBtn",
+        "videoPreviewPane",
+        "previewResizeHandle",
+        "videoPreviewPlayer",
+        "previewTimeline",
+        "previewVlcBtn",
+    ):
+        assert f'id="{element_id}"' in html
+
+
 # ---------------------------------------------------------------------------
 # /api/settings — GET
 # ---------------------------------------------------------------------------
@@ -373,6 +387,37 @@ def test_estimate_passes_quality_from_settings(client, tmp_path):
         client.get(f"/api/estimate?path={fake_file}")
     _, kwargs = mock_est.call_args
     assert kwargs.get("quality") == 20
+
+
+# ---------------------------------------------------------------------------
+# /api/preview
+# ---------------------------------------------------------------------------
+
+def test_preview_missing_path_returns_400(client):
+    r = client.get("/api/preview")
+    assert r.status_code == 400
+
+
+def test_preview_nonexistent_file_returns_404(client):
+    r = client.get("/api/preview?path=C:/does_not_exist_xyz_12345.mp4")
+    assert r.status_code == 404
+
+
+def test_preview_inside_root_returns_file(client, tmp_path):
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"\x00\x00\x00\x18ftypmp42")
+    r = client.get(f"/api/preview?root={tmp_path}&path={video}")
+    assert r.status_code == 200
+    assert r.data
+
+
+def test_preview_outside_root_returns_403(client, tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    outside = tmp_path / "outside.mp4"
+    outside.write_bytes(b"\x00")
+    r = client.get(f"/api/preview?root={root}&path={outside}")
+    assert r.status_code == 403
 
 
 # ---------------------------------------------------------------------------

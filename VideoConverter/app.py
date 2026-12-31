@@ -14,7 +14,7 @@ import sys
 import threading
 import time
 from datetime import datetime, timezone
-from flask import Flask, Response, jsonify, render_template, request, stream_with_context
+from flask import Flask, Response, jsonify, render_template, request, send_file, stream_with_context
 
 import config
 import converter
@@ -2752,6 +2752,29 @@ def api_cleanup_stream():
         mimetype="text/event-stream",
         headers={"X-Accel-Buffering": "no", "Cache-Control": "no-cache"},
     )
+
+
+@app.route("/api/preview")
+def api_preview():
+    """Serve a selected video for in-browser preview."""
+    path = request.args.get("path", "").strip()
+    root = request.args.get("root", "").strip()
+    if not path:
+        return jsonify({"error": "No path provided"}), 400
+
+    path = os.path.normpath(path)
+    if not os.path.isfile(path):
+        return jsonify({"error": "File not found"}), 404
+
+    if root:
+        root = os.path.normpath(root)
+        try:
+            if os.path.commonpath([os.path.realpath(root), os.path.realpath(path)]) != os.path.realpath(root):
+                return jsonify({"error": "Preview file is outside the selected root"}), 403
+        except (OSError, ValueError):
+            return jsonify({"error": "Invalid preview path"}), 400
+
+    return send_file(path, conditional=True, as_attachment=False)
 
 
 @app.route("/api/open")

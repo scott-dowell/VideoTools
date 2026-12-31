@@ -224,11 +224,15 @@ def test_preview_pane_elements_are_in_template(client):
     html = client.get("/").get_data(as_text=True)
     assert 'class="row g-3 mb-3 main-top-layout"' in html
     assert '<div class="col-lg-8 d-flex flex-column gap-3">' in html
-    assert '<aside class="preview-pane"' in html
+    assert 'id="topRightControls"' in html
+    assert 'id="rightAccordion"' in html
+    assert 'id="previewAccordion"' in html
+    assert 'id="currentJobCard"' in html
+    assert 'id="rightSplitter"' not in html
     for element_id in (
         "queuePreviewLayout",
         "previewToggleBtn",
-        "videoPreviewPane",
+        "previewAccordion",
         "previewResizeHandle",
         "videoPreviewPlayer",
         "previewTimeline",

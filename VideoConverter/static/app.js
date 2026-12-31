@@ -49,6 +49,7 @@ const _AUTO_SCAN_STORAGE_KEY = 'vc_auto_scan_new';
 const _QUEUE_SNAPSHOT_STORAGE_KEY = 'vc_queue_snapshot_v1';
 const _PREVIEW_HEIGHT_STORAGE_KEY = 'vc_preview_height';
 const _PREVIEW_HIDDEN_STORAGE_KEY = 'vc_preview_hidden';
+const _RIGHT_ACCORDION_STORAGE_KEY = 'vc_right_accordion_open';
 const _LOG_COLLAPSED_STORAGE_KEY = 'vc_log_collapsed';
 let _scanPhase1LastUiAt = 0;
 let _scanPhase1LastFound = 0;
@@ -67,25 +68,33 @@ function _normalizePathKey(path) {
 }
 
 function _updatePreviewVisibility() {
-  const layout = document.getElementById('queuePreviewLayout');
-  const pane = document.getElementById('videoPreviewPane');
   const toggle = document.getElementById('previewToggleBtn');
-  if (layout) layout.classList.toggle('preview-hidden', _previewPaneHidden);
-  if (pane) {
-    pane.classList.toggle('preview-hidden', _previewPaneHidden);
-    const rightColumn = document.getElementById('rightColumn');
-    if (localStorage.getItem(_PREVIEW_HEIGHT_STORAGE_KEY) && rightColumn && !rightColumn.classList.contains('log-collapsed')) {
-      pane.style.height = `${_previewPaneHeight}px`;
-    } else if (!rightColumn || !rightColumn.classList.contains('log-collapsed')) {
-      pane.style.removeProperty('height');
-    }
-  }
   if (toggle) {
-    toggle.innerHTML = _previewPaneHidden
-      ? '<i class="bi bi-layout-sidebar-inset"></i>'
-      : '<i class="bi bi-layout-sidebar-reverse"></i>';
-    toggle.title = _previewPaneHidden ? 'Show video preview' : 'Hide video preview';
+    toggle.innerHTML = '<i class="bi bi-layout-sidebar-reverse"></i>';
+    toggle.title = 'Open video preview';
   }
+}
+
+function _setRightAccordion(openName) {
+  const valid = ['preview', 'job', 'log'];
+  if (!valid.includes(openName)) openName = 'preview';
+  const names = { preview: 'previewAccordion', job: 'currentJobCard', log: 'logCard' };
+  const toggles = { preview: 'previewAccordionToggle', job: 'jobAccordionToggle', log: 'logToggleBtn' };
+  valid.forEach(name => {
+    const panel = document.getElementById(names[name]);
+    const toggle = document.getElementById(toggles[name]);
+    const isOpen = name === openName;
+    if (panel) panel.classList.toggle('open', isOpen);
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', String(isOpen));
+      toggle.title = isOpen ? 'Collapse ' + name : 'Expand ' + name;
+      toggle.setAttribute('aria-label', toggle.title);
+      const icon = toggle.querySelector('i');
+      if (icon) icon.className = isOpen ? 'bi bi-chevron-up' : 'bi bi-chevron-down';
+    }
+  });
+  localStorage.setItem(_RIGHT_ACCORDION_STORAGE_KEY, openName);
+  _updatePreviewVisibility();
 }
 
 function _setPreviewRowSelection(index) {
@@ -112,48 +121,17 @@ function selectPreviewFile(index) {
     player.load();
     player.play().catch(() => {});
   }
-  if (_previewPaneHidden) {
-    _previewPaneHidden = false;
-    localStorage.setItem(_PREVIEW_HIDDEN_STORAGE_KEY, 'false');
-  }
-  _updatePreviewVisibility();
+  _setRightAccordion('preview');
 }
 
 function _initPreviewPane() {
   const pane = document.getElementById('videoPreviewPane');
-  const handle = document.getElementById('previewResizeHandle');
   const toggle = document.getElementById('previewToggleBtn');
-  const close = document.getElementById('previewCloseBtn');
   const timeline = document.getElementById('previewTimeline');
   const player = document.getElementById('videoPreviewPlayer');
 
   if (toggle) toggle.addEventListener('click', () => {
-    _previewPaneHidden = !_previewPaneHidden;
-    localStorage.setItem(_PREVIEW_HIDDEN_STORAGE_KEY, String(_previewPaneHidden));
-    _updatePreviewVisibility();
-  });
-  if (close) close.addEventListener('click', () => {
-    _previewPaneHidden = true;
-    localStorage.setItem(_PREVIEW_HIDDEN_STORAGE_KEY, 'true');
-    _updatePreviewVisibility();
-  });
-  if (handle && pane) handle.addEventListener('mousedown', event => {
-    event.preventDefault();
-    const startY = event.clientY;
-    const startHeight = _previewPaneHeight;
-    document.body.classList.add('preview-resizing');
-    const onMove = moveEvent => {
-      _previewPaneHeight = Math.max(180, Math.min(520, startHeight + (moveEvent.clientY - startY)));
-      pane.style.height = `${_previewPaneHeight}px`;
-    };
-    const onUp = () => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-      document.body.classList.remove('preview-resizing');
-      localStorage.setItem(_PREVIEW_HEIGHT_STORAGE_KEY, String(_previewPaneHeight));
-    };
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
+    _setRightAccordion('preview');
   });
   if (timeline && player) {
     timeline.addEventListener('input', () => {
@@ -3986,109 +3964,23 @@ function toggleTheme() {
 })();
 
 // ============================================================
-// Collapsible log panel
+// Exclusive right-column accordion
 // ============================================================
 (function() {
   function init() {
-    const pane = document.getElementById('rightSplitPane');
-    const logCard = document.getElementById('logCard');
-    const toggle = document.getElementById('logToggleBtn');
-    const rightColumn = document.getElementById('rightColumn');
-    if (!pane || !logCard || !toggle) return;
-
-    const stored = localStorage.getItem(_LOG_COLLAPSED_STORAGE_KEY);
-    let collapsed = stored === null ? true : stored === 'true';
-
-    function update() {
-      logCard.classList.toggle('log-collapsed', collapsed);
-      pane.classList.toggle('log-collapsed', collapsed);
-      if (rightColumn) rightColumn.classList.toggle('log-collapsed', collapsed);
-      toggle.setAttribute('aria-expanded', String(!collapsed));
-      toggle.title = collapsed ? 'Expand log' : 'Collapse log';
-      toggle.setAttribute('aria-label', collapsed ? 'Expand log' : 'Collapse log');
-      toggle.innerHTML = collapsed
-        ? '<i class="bi bi-chevron-up"></i>'
-        : '<i class="bi bi-chevron-down"></i>';
-      if (collapsed) {
-        logCard.style.flex = '0 0 43px';
-      } else {
-        logCard.style.removeProperty('flex');
-      }
-    }
-
-    toggle.addEventListener('click', () => {
-      collapsed = !collapsed;
-      localStorage.setItem(_LOG_COLLAPSED_STORAGE_KEY, String(collapsed));
-      update();
+    const toggles = [
+      ['preview', 'previewAccordionToggle'],
+      ['job', 'jobAccordionToggle'],
+      ['log', 'logToggleBtn'],
+    ];
+    toggles.forEach(([name, id]) => {
+      const toggle = document.getElementById(id);
+      if (!toggle) return;
+      toggle.addEventListener('click', () => _setRightAccordion(name));
     });
 
-    update();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
-
-// ============================================================
-// Right-panel vertical splitter
-// ============================================================
-(function() {
-  const STORAGE_KEY = 'vc-job-panel-height';
-  const DEFAULT_H   = 260;
-  const MIN_H       = 80;
-
-  function getMaxJobHeight() {
-    return Math.max(MIN_H, window.innerHeight * 0.72);
-  }
-
-  function clampJobHeight(px) {
-    return Math.max(MIN_H, Math.min(getMaxJobHeight(), px));
-  }
-
-  function init() {
-    const splitter = document.getElementById('rightSplitter');
-    const jobCard  = document.getElementById('currentJobCard');
-    if (!splitter || !jobCard) return;
-
-    // Restore persisted height
-    const saved = parseInt(localStorage.getItem(STORAGE_KEY), 10);
-    const initial = Number.isFinite(saved) ? saved : DEFAULT_H;
-    jobCard.style.height = clampJobHeight(initial) + 'px';
-
-    window.addEventListener('resize', function() {
-      const current = jobCard.getBoundingClientRect().height || DEFAULT_H;
-      const clamped = clampJobHeight(current);
-      if (Math.abs(clamped - current) >= 1) {
-        jobCard.style.height = clamped + 'px';
-      }
-    });
-
-    splitter.addEventListener('mousedown', function(e) {
-      e.preventDefault();
-      const startY = e.clientY;
-      const startH = jobCard.getBoundingClientRect().height;
-      splitter.classList.add('dragging');
-      document.body.style.cursor = 'ns-resize';
-      document.body.style.userSelect = 'none';
-
-      function onMove(e) {
-        const newH = clampJobHeight(startH + (e.clientY - startY));
-        jobCard.style.height = newH + 'px';
-      }
-      function onUp() {
-        splitter.classList.remove('dragging');
-        document.body.style.cursor = '';
-        document.body.style.userSelect = '';
-        localStorage.setItem(STORAGE_KEY, Math.round(jobCard.getBoundingClientRect().height));
-        document.removeEventListener('mousemove', onMove);
-        document.removeEventListener('mouseup', onUp);
-      }
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onUp);
-    });
+    const stored = localStorage.getItem(_RIGHT_ACCORDION_STORAGE_KEY);
+    _setRightAccordion(['preview', 'job', 'log'].includes(stored) ? stored : 'preview');
   }
 
   if (document.readyState === 'loading') {

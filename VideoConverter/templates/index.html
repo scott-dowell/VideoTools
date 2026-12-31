@@ -159,6 +159,34 @@
   </div>
     </div>
 
+    <aside class="col-lg-4" id="topRightControls">
+      <div class="card h-100">
+        <div class="card-header"><i class="bi bi-play-circle me-2"></i>Controls</div>
+        <div class="card-body">
+          <div class="row g-2 compact-action-grid">
+            <div class="col-4"><button class="btn btn-start text-white w-100 compact-action-button" id="startBtn" onclick="startConversion()" disabled><i class="bi bi-play-fill me-1"></i>Start Conversion</button></div>
+            <div class="col-4"><button class="btn btn-pause w-100 compact-action-button" id="pauseBtn" onclick="pauseConversion()" disabled><i class="bi bi-pause-fill me-1"></i>Pause</button></div>
+            <div class="col-4"><button class="btn btn-stop w-100 compact-action-button" id="stopBtn" onclick="stopConversion()" disabled><i class="bi bi-stop-fill me-1"></i>Stop</button></div>
+            <div class="col-4"><button class="btn btn-outline-secondary w-100 compact-action-button" id="estimateBtn" onclick="estimateAll()" disabled title="Run a short multi-sample estimate on all pending files to fill in estimated savings, without converting"><i class="bi bi-calculator me-1"></i>Estimate All</button></div>
+            <div class="col-4"><button class="btn btn-hstop w-100 compact-action-button" id="hstopBtn" onclick="hardStopConversion()" disabled><i class="bi bi-x-octagon me-1"></i>Hard Stop</button></div>
+          </div>
+
+          <div class="border-top pt-2 mt-2">
+            <div class="text-secondary small mb-2">Folder Actions</div>
+            <div class="row g-2 compact-action-grid">
+              <div class="col-4"><button class="btn btn-outline-secondary w-100 compact-action-button" id="rescanBtn" onclick="rescanFolder()" disabled title="Scan selected folder"><i class="bi bi-arrow-clockwise me-1"></i>Scan</button></div>
+              <div class="col-4"><button class="btn btn-outline-info w-100 compact-action-button" id="loadBtn" onclick="loadSelectedFolder()" disabled title="Load existing records from database instantly (no filesystem scan)"><i class="bi bi-database me-1"></i>Load</button></div>
+              <div class="col-4"><button class="btn btn-outline-danger w-100 compact-action-button" id="clearQueueBtn" onclick="clearQueue()" title="Clear the displayed queue without deleting files"><i class="bi bi-x-circle me-1"></i>Clear Queue</button></div>
+              <div class="col-4"><button class="btn btn-outline-secondary w-100 compact-action-button" id="cleanupBtn" onclick="cleanupLegacyFolders()" disabled title="Move files out of hevc/converted subfolders"><i class="bi bi-folder-symlink me-1"></i>Cleanup</button></div>
+              <div class="col-4"><button class="btn btn-outline-secondary w-100 compact-action-button" id="analyseBtn" onclick="analyseSelectedFolder()" disabled title="Analyse folder conversion savings by subfolder"><i class="bi bi-bar-chart me-1"></i>Analyze</button></div>
+              <div class="col-4"><button class="btn btn-outline-secondary w-100 compact-action-button" id="prepBtn" onclick="prepSelectedFolder()" disabled title="Estimate all pending files and queue one representative per folder"><i class="bi bi-lightning-charge me-1"></i>Prep</button></div>
+              <div class="col-12"><div class="form-check form-switch ms-1 mt-1"><input class="form-check-input" type="checkbox" id="autoScanNewToggle"><label class="form-check-label small text-secondary" for="autoScanNewToggle" title="After each completed file, check for stable new files and append them to this queue">Auto-scan for new files</label></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
   </div>
 
   <div class="row g-3 flex-grow-1" style="min-height:0">
@@ -278,114 +306,34 @@
     <!-- Right panel -->
     <div class="col-lg-4 d-flex flex-column gap-3" id="rightColumn" style="min-height:0">
 
+      <div id="rightAccordion" class="right-accordion">
+
       <!-- Preview -->
-      <aside class="preview-pane" id="videoPreviewPane" style="flex-basis:260px">
-        <span id="previewResizeHandle" class="preview-resize-handle" title="Drag to resize preview"></span>
-        <div class="preview-header">
-          <div class="preview-title-wrap">
-            <i class="bi bi-play-circle text-primary"></i>
-            <span class="preview-title" id="previewTitle">Preview</span>
-          </div>
-          <button type="button" class="btn btn-link btn-sm text-secondary p-0" id="previewCloseBtn" title="Hide preview" aria-label="Hide preview">
-            <i class="bi bi-x-lg"></i>
+      <div class="card accordion-panel open" id="previewAccordion">
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span><i class="bi bi-play-circle me-2"></i>Preview</span>
+          <button type="button" class="btn btn-sm btn-link text-secondary p-0 accordion-toggle" id="previewAccordionToggle" title="Collapse preview" aria-label="Collapse preview" aria-expanded="true">
+            <i class="bi bi-chevron-up"></i>
           </button>
         </div>
-        <div class="preview-body">
-          <video id="videoPreviewPlayer" class="preview-player" muted controls preload="metadata"></video>
-          <input type="range" id="previewTimeline" class="preview-timeline" min="0" max="1000" value="0" step="1" aria-label="Video timeline">
-          <div class="preview-actions">
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="previewPreviousBtn" title="Previous file" aria-label="Previous file"><i class="bi bi-skip-backward-fill"></i></button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="previewSeekBackBtn" title="Seek back 30 seconds" aria-label="Seek back 30 seconds"><i class="bi bi-arrow-counterclockwise"></i></button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="previewVlcBtn" title="Open in VLC" aria-label="Open in VLC" disabled>VLC</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="previewSeekForwardBtn" title="Seek forward 30 seconds" aria-label="Seek forward 30 seconds"><i class="bi bi-arrow-clockwise"></i></button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="previewNextBtn" title="Next file" aria-label="Next file"><i class="bi bi-skip-forward-fill"></i></button>
-          </div>
-        </div>
-      </aside>
-
-      <!-- Controls -->
-      <div class="card">
-        <div class="card-header"><i class="bi bi-play-circle me-2"></i>Controls</div>
-        <div class="card-body">
-          <div class="row g-2 compact-action-grid">
-            <div class="col-4">
-              <button class="btn btn-start text-white w-100 compact-action-button" id="startBtn" onclick="startConversion()" disabled>
-                <i class="bi bi-play-fill me-1"></i>Start Conversion
-              </button>
-            </div>
-            <div class="col-4">
-              <button class="btn btn-pause w-100 compact-action-button" id="pauseBtn" onclick="pauseConversion()" disabled>
-                <i class="bi bi-pause-fill me-1"></i>Pause
-              </button>
-            </div>
-            <div class="col-4">
-              <button class="btn btn-stop w-100 compact-action-button" id="stopBtn" onclick="stopConversion()" disabled>
-                <i class="bi bi-stop-fill me-1"></i>Stop
-              </button>
-            </div>
-            <div class="col-4">
-              <button class="btn btn-outline-secondary w-100 compact-action-button" id="estimateBtn" onclick="estimateAll()" disabled title="Run a short multi-sample estimate on all pending files to fill in estimated savings, without converting">
-                <i class="bi bi-calculator me-1"></i>Estimate All
-              </button>
-            </div>
-            <div class="col-4">
-              <button class="btn btn-hstop w-100 compact-action-button" id="hstopBtn" onclick="hardStopConversion()" disabled>
-                <i class="bi bi-x-octagon me-1"></i>Hard Stop
-              </button>
-            </div>
-          </div>
-
-          <div class="border-top pt-2 mt-2">
-            <div class="text-secondary small mb-2">Folder Actions</div>
-            <div class="row g-2 compact-action-grid">
-              <div class="col-4">
-                <button class="btn btn-outline-secondary w-100 compact-action-button" id="rescanBtn" onclick="rescanFolder()" disabled title="Scan selected folder">
-                  <i class="bi bi-arrow-clockwise me-1"></i>Scan
-                </button>
-              </div>
-              <div class="col-4">
-                <button class="btn btn-outline-info w-100 compact-action-button" id="loadBtn" onclick="loadSelectedFolder()" disabled title="Load existing records from database instantly (no filesystem scan)">
-                  <i class="bi bi-database me-1"></i>Load
-                </button>
-              </div>
-              <div class="col-4">
-                <button class="btn btn-outline-danger w-100 compact-action-button" id="clearQueueBtn" onclick="clearQueue()" title="Clear the displayed queue without deleting files">
-                  <i class="bi bi-x-circle me-1"></i>Clear Queue
-                </button>
-              </div>
-              <div class="col-4">
-                <button class="btn btn-outline-secondary w-100 compact-action-button" id="cleanupBtn" onclick="cleanupLegacyFolders()" disabled title="Move files out of hevc/converted subfolders">
-                  <i class="bi bi-folder-symlink me-1"></i>Cleanup
-                </button>
-              </div>
-              <div class="col-4">
-                <button class="btn btn-outline-secondary w-100 compact-action-button" id="analyseBtn" onclick="analyseSelectedFolder()" disabled title="Analyse folder conversion savings by subfolder">
-                  <i class="bi bi-bar-chart me-1"></i>Analyze
-                </button>
-              </div>
-              <div class="col-4">
-                <button class="btn btn-outline-secondary w-100 compact-action-button" id="prepBtn" onclick="prepSelectedFolder()" disabled title="Estimate all pending files and queue one representative per folder">
-                  <i class="bi bi-lightning-charge me-1"></i>Prep
-                </button>
-              </div>
-              <div class="col-12">
-                <div class="form-check form-switch ms-1 mt-1">
-                  <input class="form-check-input" type="checkbox" id="autoScanNewToggle">
-                  <label class="form-check-label small text-secondary" for="autoScanNewToggle" title="After each completed file, check for stable new files and append them to this queue">
-                    Auto-scan for new files
-                  </label>
-                </div>
-              </div>
+        <div class="accordion-body preview-accordion-body" id="previewAccordionBody">
+          <span id="previewResizeHandle" class="preview-resize-handle d-none" title="Drag to resize preview"></span>
+          <div class="preview-body">
+            <video id="videoPreviewPlayer" class="preview-player" muted controls preload="metadata"></video>
+            <input type="range" id="previewTimeline" class="preview-timeline" min="0" max="1000" value="0" step="1" aria-label="Video timeline">
+            <div class="preview-actions">
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="previewPreviousBtn" title="Previous file" aria-label="Previous file"><i class="bi bi-skip-backward-fill"></i></button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="previewSeekBackBtn" title="Seek back 30 seconds" aria-label="Seek back 30 seconds"><i class="bi bi-arrow-counterclockwise"></i></button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="previewVlcBtn" title="Open in VLC" aria-label="Open in VLC" disabled>VLC</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="previewSeekForwardBtn" title="Seek forward 30 seconds" aria-label="Seek forward 30 seconds"><i class="bi bi-arrow-clockwise"></i></button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" id="previewNextBtn" title="Next file" aria-label="Next file"><i class="bi bi-skip-forward-fill"></i></button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Current Job + Log (vertically splittable) -->
-      <div id="rightSplitPane" style="flex:1;display:flex;flex-direction:column;min-height:0">
-
       <!-- Current Job -->
-      <div class="card" id="currentJobCard" style="flex:0 1 260px;min-height:80px;display:flex;flex-direction:column;overflow:hidden">
+      <div class="card accordion-panel" id="currentJobCard">
         <div class="card-header d-flex align-items-center justify-content-between">
           <span><i class="bi bi-activity me-2"></i>Current Job</span>
           <div class="job-header-meta">
@@ -393,9 +341,10 @@
             <span id="jobPausedPill" class="badge badge-paused job-header-pill d-none">Paused</span>
             <span id="jobModeChip" class="badge badge-pending job-header-pill d-none">QSV path</span>
             <span class="text-secondary" style="font-size:.75rem" id="jobFileCounter"></span>
+            <button type="button" class="btn btn-sm btn-link text-secondary p-0 accordion-toggle" id="jobAccordionToggle" title="Expand current job" aria-label="Expand current job" aria-expanded="false"><i class="bi bi-chevron-down"></i></button>
           </div>
         </div>
-        <div class="card-body pb-2" id="jobCardBody" style="overflow-y:auto;flex:1;min-height:0">
+        <div class="accordion-body card-body pb-2" id="jobCardBody" style="overflow-y:auto;min-height:0">
 
           <!-- Idle state -->
           <div id="jobIdle" class="text-secondary text-center py-3" style="font-size:.85rem">—</div>
@@ -477,18 +426,15 @@
 
       <!-- /currentJobCard -->
 
-      <!-- Drag splitter -->
-      <div id="rightSplitter" class="right-splitter" title="Drag to resize"></div>
-
       <!-- Log -->
-      <div class="card d-flex flex-column" id="logCard" style="flex:1;min-height:0">
+      <div class="card accordion-panel" id="logCard">
         <div class="card-header d-flex align-items-center justify-content-between">
           <span><i class="bi bi-terminal me-2"></i>Log</span>
           <button type="button" class="btn btn-sm btn-link text-secondary p-0" id="logToggleBtn" title="Expand log" aria-label="Expand log" aria-expanded="false">
             <i class="bi bi-chevron-down"></i>
           </button>
         </div>
-        <div class="card-body p-2 d-flex flex-column flex-grow-1" id="logCardBody" style="min-height:0">
+        <div class="accordion-body card-body p-2 d-flex flex-column" id="logCardBody" style="min-height:0">
           <div id="ffmpegStatus" class="ffmpeg-status d-none"></div>
           <div class="log-box" id="logBox">
             <div class="log-ok">▸ Application started.</div>
@@ -496,7 +442,7 @@
         </div>
       </div><!-- /log card -->
 
-      </div><!-- /rightSplitPane -->
+      </div><!-- /rightAccordion -->
 
     </div>
   </div>

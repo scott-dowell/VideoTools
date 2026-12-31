@@ -114,6 +114,9 @@ span.badge.badge-paused {
 #queuePreviewLayout #queueCard { flex:1 1 auto; min-width:0; }
 .main-top-layout { align-items:stretch; }
 .main-top-layout > .col-lg-8 { min-width:0; }
+#topRightControls { min-width:0; }
+#topRightControls .card { height:100%; }
+#topRightControls .card { height:100%; }
 .preview-pane {
   position: relative;
   width:100%;
@@ -180,31 +183,37 @@ span.badge.badge-paused {
 .preview-actions { display:flex; justify-content:center; gap:6px; }
 .preview-actions .btn { min-width:36px; }
 body.preview-resizing, body.preview-resizing * { cursor:row-resize !important; user-select:none !important; }
-#logCard.log-collapsed {
-  flex: 0 0 43px !important;
-  min-height:43px !important;
+.right-accordion {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  flex:1 1 auto;
+  min-height:0;
 }
-#logCard.log-collapsed #logCardBody {
-  display:none !important;
+.right-accordion .accordion-panel {
+  flex:0 0 43px;
+  min-height:43px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
 }
-#rightSplitPane.log-collapsed #rightSplitter {
+.right-accordion .accordion-panel.open {
+  flex:1 1 auto;
+  min-height:120px;
+}
+.right-accordion .accordion-panel > .accordion-body {
   display:none;
+  flex:1 1 auto;
+  min-height:0;
+  overflow:hidden;
 }
-#rightSplitPane.log-collapsed {
-  flex:0 0 43px !important;
-  min-height:43px !important;
+.right-accordion .accordion-panel.open > .accordion-body {
+  display:flex;
+  flex-direction:column;
 }
-#rightSplitPane.log-collapsed #currentJobCard {
-  display:none !important;
-}
-.right-column.log-collapsed #videoPreviewPane {
-  height:auto !important;
-  flex:1 1 auto !important;
-}
-#rightSplitPane.log-collapsed #currentJobCard {
-  flex:1 1 auto !important;
-  height:auto !important;
-}
+#jobCardBody.accordion-body { overflow-y:auto; }
+#logCardBody.accordion-body { overflow:hidden; }
+.preview-accordion-body { padding:10px; }
 [data-bs-theme="light"] .preview-pane { background:#fff; border-color:#dee2e6; }
 [data-bs-theme="light"] .preview-header { background:#f8f9fa; border-color:#dee2e6; }
 [data-bs-theme="light"] .preview-resize-handle::after { background:#ced4da; }

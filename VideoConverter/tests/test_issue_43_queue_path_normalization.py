@@ -39,8 +39,8 @@ def test_control_and_folder_actions_use_three_column_grid():
     ):
         assert f'id="{button_id}"' in html
     assert html.count('compact-action-grid') >= 1
-    assert html.count('class="col-4"') >= 7
-    assert html.count('col-3"><button') == 4
+    assert html.count('class="col-4"') == 3
+    assert html.count('col-3"><button') == 8
     assert 'min-height: 31px' in css
 
 

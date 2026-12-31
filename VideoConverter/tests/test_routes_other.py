@@ -210,7 +210,7 @@ def test_controls_folder_action_layout_has_no_heading(client):
     assert '<div class="border-top pt-2 mt-2">' in html
     assert 'controls-row-3' in html
     assert html.count('controls-row-4') == 2
-    assert html.count('col-3"><button') == 4
+    assert html.count('col-3"><button') == 8
     assert 'controls-row-4 mt-2">' in html
     assert html.index('id="rescanBtn"') < html.index('id="loadBtn"') < html.index('id="clearQueueBtn"')
     assert html.index('id="clearQueueBtn"') < html.index('id="startBtn"')

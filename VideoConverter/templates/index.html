@@ -161,7 +161,13 @@
 
     <aside class="col-lg-4" id="topRightControls">
       <div class="card h-100">
-        <div class="card-header"><i class="bi bi-play-circle me-2"></i>Controls</div>
+        <div class="card-header d-flex align-items-center justify-content-between">
+          <span><i class="bi bi-play-circle me-2"></i>Controls</span>
+          <div class="form-check form-switch mb-0" title="After each completed file, check for stable new files and append them to this queue">
+            <input class="form-check-input" type="checkbox" id="autoScanNewToggle">
+            <label class="form-check-label small text-secondary" for="autoScanNewToggle">Auto-scan</label>
+          </div>
+        </div>
         <div class="card-body">
           <div class="row g-2 compact-action-grid">
             <div class="col-4"><button class="btn btn-start text-white w-100 compact-action-button" id="startBtn" onclick="startConversion()" disabled><i class="bi bi-play-fill me-1"></i>Start Conversion</button></div>
@@ -180,7 +186,6 @@
               <div class="col-4"><button class="btn btn-outline-secondary w-100 compact-action-button" id="cleanupBtn" onclick="cleanupLegacyFolders()" disabled title="Move files out of hevc/converted subfolders"><i class="bi bi-folder-symlink me-1"></i>Cleanup</button></div>
               <div class="col-4"><button class="btn btn-outline-secondary w-100 compact-action-button" id="analyseBtn" onclick="analyseSelectedFolder()" disabled title="Analyse folder conversion savings by subfolder"><i class="bi bi-bar-chart me-1"></i>Analyze</button></div>
               <div class="col-4"><button class="btn btn-outline-secondary w-100 compact-action-button" id="prepBtn" onclick="prepSelectedFolder()" disabled title="Estimate all pending files and queue one representative per folder"><i class="bi bi-lightning-charge me-1"></i>Prep</button></div>
-              <div class="col-12"><div class="form-check form-switch ms-1 mt-1"><input class="form-check-input" type="checkbox" id="autoScanNewToggle"><label class="form-check-label small text-secondary" for="autoScanNewToggle" title="After each completed file, check for stable new files and append them to this queue">Auto-scan for new files</label></div></div>
             </div>
           </div>
         </div>
@@ -196,12 +201,7 @@
       <div class="card h-100" id="queueCard">
         <div class="card-header d-flex justify-content-between align-items-center">
           <span><i class="bi bi-table me-2"></i>Video Queue <span id="queueCountLabel" class="text-secondary fw-normal" style="font-size:.8rem"></span></span>
-          <div class="d-flex align-items-center gap-2">
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="previewToggleBtn" title="Hide video preview">
-              <i class="bi bi-layout-sidebar-reverse"></i>
-            </button>
-            <span class="badge bg-secondary" id="totalSizeLabel">—</span>
-          </div>
+          <span class="badge bg-secondary" id="totalSizeLabel">—</span>
         </div>
         <div class="queue-toolbar d-flex align-items-center gap-2 px-3 py-2 border-bottom">
           <div class="input-group input-group-sm" style="max-width:200px">

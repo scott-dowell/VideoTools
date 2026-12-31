@@ -68,11 +68,7 @@ function _normalizePathKey(path) {
 }
 
 function _updatePreviewVisibility() {
-  const toggle = document.getElementById('previewToggleBtn');
-  if (toggle) {
-    toggle.innerHTML = '<i class="bi bi-layout-sidebar-reverse"></i>';
-    toggle.title = 'Open video preview';
-  }
+  return;
 }
 
 function _setRightAccordion(openName) {
@@ -126,13 +122,8 @@ function selectPreviewFile(index) {
 
 function _initPreviewPane() {
   const pane = document.getElementById('videoPreviewPane');
-  const toggle = document.getElementById('previewToggleBtn');
   const timeline = document.getElementById('previewTimeline');
   const player = document.getElementById('videoPreviewPlayer');
-
-  if (toggle) toggle.addEventListener('click', () => {
-    _setRightAccordion('preview');
-  });
   if (timeline && player) {
     timeline.addEventListener('input', () => {
       if (!Number.isFinite(player.duration) || player.duration <= 0) return;

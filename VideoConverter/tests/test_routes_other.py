@@ -228,6 +228,12 @@ def test_folder_browser_uses_single_confirm_button():
     assert "li.addEventListener('click', () => selectFolder(currentPath));" in js
 
 
+def test_top_stats_row_has_no_extra_bottom_margin(client):
+    html = client.get("/").get_data(as_text=True)
+    assert '<div class="row g-3 mb-3">' not in html
+    assert '<div class="row g-3">' in html
+
+
 def test_preview_pane_elements_are_in_template(client):
     html = client.get("/").get_data(as_text=True)
     assert 'class="row g-3 mb-3 main-top-layout"' in html

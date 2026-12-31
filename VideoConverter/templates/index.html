@@ -36,6 +36,8 @@
 
 <div class="container-fluid px-4 pb-2 d-flex flex-column flex-grow-1" style="min-height:0">
 
+  <div class="row g-3 mb-3 main-top-layout" style="flex:0 0 auto">
+    <div class="col-lg-8 d-flex flex-column gap-3">
   <!-- Folder bar -->
   <div class="card mb-3">
     <div class="card-body py-2 d-flex align-items-center gap-3">
@@ -155,6 +157,32 @@
       </div>
     </div>
   </div>
+    </div>
+
+    <aside class="col-lg-4 preview-pane" id="videoPreviewPane" style="flex-basis:260px">
+      <span id="previewResizeHandle" class="preview-resize-handle" title="Drag to resize preview"></span>
+      <div class="preview-header">
+        <div class="preview-title-wrap">
+          <i class="bi bi-play-circle text-primary"></i>
+          <span class="preview-title" id="previewTitle">Preview</span>
+        </div>
+        <button type="button" class="btn btn-link btn-sm text-secondary p-0" id="previewCloseBtn" title="Hide preview" aria-label="Hide preview">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="preview-body">
+        <video id="videoPreviewPlayer" class="preview-player" muted controls preload="metadata"></video>
+        <input type="range" id="previewTimeline" class="preview-timeline" min="0" max="1000" value="0" step="1" aria-label="Video timeline">
+        <div class="preview-actions">
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="previewPreviousBtn" title="Previous file" aria-label="Previous file"><i class="bi bi-skip-backward-fill"></i></button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="previewSeekBackBtn" title="Seek back 30 seconds" aria-label="Seek back 30 seconds"><i class="bi bi-arrow-counterclockwise"></i></button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="previewVlcBtn" title="Open in VLC" aria-label="Open in VLC" disabled>VLC</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="previewSeekForwardBtn" title="Seek forward 30 seconds" aria-label="Seek forward 30 seconds"><i class="bi bi-arrow-clockwise"></i></button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="previewNextBtn" title="Next file" aria-label="Next file"><i class="bi bi-skip-forward-fill"></i></button>
+        </div>
+      </div>
+    </aside>
+  </div>
 
   <div class="row g-3 flex-grow-1" style="min-height:0">
 
@@ -268,39 +296,6 @@
           </div>
         </div>
       </div>
-      <aside class="preview-pane" id="videoPreviewPane" style="flex-basis:320px">
-        <span id="previewResizeHandle" class="preview-resize-handle" title="Resize preview"></span>
-        <div class="preview-header">
-          <div class="preview-title-wrap">
-            <i class="bi bi-play-circle text-primary"></i>
-            <span class="preview-title" id="previewTitle">Preview</span>
-          </div>
-          <button type="button" class="btn btn-link btn-sm text-secondary p-0" id="previewCloseBtn" title="Hide preview" aria-label="Hide preview">
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-        <div class="preview-body">
-          <video id="videoPreviewPlayer" class="preview-player" muted controls preload="metadata"></video>
-          <input type="range" id="previewTimeline" class="preview-timeline" min="0" max="1000" value="0" step="1" aria-label="Video timeline">
-          <div class="preview-actions">
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="previewPreviousBtn" title="Previous file" aria-label="Previous file">
-              <i class="bi bi-skip-backward-fill"></i>
-            </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="previewSeekBackBtn" title="Seek back 30 seconds" aria-label="Seek back 30 seconds">
-              <i class="bi bi-arrow-counterclockwise"></i>
-            </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="previewVlcBtn" title="Open in VLC" aria-label="Open in VLC" disabled>
-              VLC
-            </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="previewSeekForwardBtn" title="Seek forward 30 seconds" aria-label="Seek forward 30 seconds">
-              <i class="bi bi-arrow-clockwise"></i>
-            </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="previewNextBtn" title="Next file" aria-label="Next file">
-              <i class="bi bi-skip-forward-fill"></i>
-            </button>
-          </div>
-        </div>
-      </aside>
     </div>
 
     <!-- Right panel -->

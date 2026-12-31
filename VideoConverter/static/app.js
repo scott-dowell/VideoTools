@@ -47,7 +47,7 @@ let _detailsProbePending = new Set();
 const _QUEUE_COL_COUNT = 18;
 const _AUTO_SCAN_STORAGE_KEY = 'vc_auto_scan_new';
 const _QUEUE_SNAPSHOT_STORAGE_KEY = 'vc_queue_snapshot_v1';
-const _PREVIEW_WIDTH_STORAGE_KEY = 'vc_preview_width';
+const _PREVIEW_HEIGHT_STORAGE_KEY = 'vc_preview_height';
 const _PREVIEW_HIDDEN_STORAGE_KEY = 'vc_preview_hidden';
 let _scanPhase1LastUiAt = 0;
 let _scanPhase1LastFound = 0;
@@ -56,8 +56,8 @@ let _hashUiLastAt = 0;
 let _hashMatchQueue = [];
 let _hashMatchFlushPending = false;
 let _previewIndex = -1;
-let _previewPaneWidth = Number(localStorage.getItem(_PREVIEW_WIDTH_STORAGE_KEY) || 320);
-if (!Number.isFinite(_previewPaneWidth)) _previewPaneWidth = 320;
+let _previewPaneHeight = Number(localStorage.getItem(_PREVIEW_HEIGHT_STORAGE_KEY) || 260);
+if (!Number.isFinite(_previewPaneHeight)) _previewPaneHeight = 260;
 let _previewPaneHidden = localStorage.getItem(_PREVIEW_HIDDEN_STORAGE_KEY) === 'true';
 
 function _normalizePathKey(path) {
@@ -72,7 +72,7 @@ function _updatePreviewVisibility() {
   if (layout) layout.classList.toggle('preview-hidden', _previewPaneHidden);
   if (pane) {
     pane.classList.toggle('preview-hidden', _previewPaneHidden);
-    pane.style.flexBasis = `${_previewPaneWidth}px`;
+    pane.style.height = `${_previewPaneHeight}px`;
   }
   if (toggle) {
     toggle.innerHTML = _previewPaneHidden
@@ -133,18 +133,18 @@ function _initPreviewPane() {
   });
   if (handle && pane) handle.addEventListener('mousedown', event => {
     event.preventDefault();
-    const startX = event.clientX;
-    const startWidth = _previewPaneWidth;
+    const startY = event.clientY;
+    const startHeight = _previewPaneHeight;
     document.body.classList.add('preview-resizing');
     const onMove = moveEvent => {
-      _previewPaneWidth = Math.max(240, Math.min(window.innerWidth * 0.6, startWidth - (moveEvent.clientX - startX)));
-      pane.style.flexBasis = `${_previewPaneWidth}px`;
+      _previewPaneHeight = Math.max(180, Math.min(520, startHeight + (moveEvent.clientY - startY)));
+      pane.style.height = `${_previewPaneHeight}px`;
     };
     const onUp = () => {
       document.removeEventListener('mousemove', onMove);
       document.removeEventListener('mouseup', onUp);
       document.body.classList.remove('preview-resizing');
-      localStorage.setItem(_PREVIEW_WIDTH_STORAGE_KEY, String(_previewPaneWidth));
+      localStorage.setItem(_PREVIEW_HEIGHT_STORAGE_KEY, String(_previewPaneHeight));
     };
     document.addEventListener('mousemove', onMove);
     document.addEventListener('mouseup', onUp);

@@ -116,7 +116,7 @@ span.badge.badge-paused {
 .main-top-layout > .col-lg-8 { min-width:0; }
 .preview-pane {
   position: relative;
-  height:260px;
+  height:100%;
   min-width:0;
   max-width:none;
   min-height: 0;
@@ -178,6 +178,20 @@ span.badge.badge-paused {
 .preview-actions { display:flex; justify-content:center; gap:6px; }
 .preview-actions .btn { min-width:36px; }
 body.preview-resizing, body.preview-resizing * { cursor:row-resize !important; user-select:none !important; }
+#logCard.log-collapsed {
+  flex: 0 0 43px !important;
+  min-height:43px !important;
+}
+#logCard.log-collapsed #logCardBody {
+  display:none !important;
+}
+#rightSplitPane.log-collapsed #rightSplitter {
+  display:none;
+}
+#rightSplitPane.log-collapsed #currentJobCard {
+  flex:1 1 auto !important;
+  height:auto !important;
+}
 [data-bs-theme="light"] .preview-pane { background:#fff; border-color:#dee2e6; }
 [data-bs-theme="light"] .preview-header { background:#f8f9fa; border-color:#dee2e6; }
 [data-bs-theme="light"] .preview-resize-handle::after { background:#ced4da; }

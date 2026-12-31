@@ -49,6 +49,7 @@ const _AUTO_SCAN_STORAGE_KEY = 'vc_auto_scan_new';
 const _QUEUE_SNAPSHOT_STORAGE_KEY = 'vc_queue_snapshot_v1';
 const _PREVIEW_HEIGHT_STORAGE_KEY = 'vc_preview_height';
 const _PREVIEW_HIDDEN_STORAGE_KEY = 'vc_preview_hidden';
+const _LOG_COLLAPSED_STORAGE_KEY = 'vc_log_collapsed';
 let _scanPhase1LastUiAt = 0;
 let _scanPhase1LastFound = 0;
 let _scanPhase1LastFolder = '';
@@ -72,7 +73,11 @@ function _updatePreviewVisibility() {
   if (layout) layout.classList.toggle('preview-hidden', _previewPaneHidden);
   if (pane) {
     pane.classList.toggle('preview-hidden', _previewPaneHidden);
-    pane.style.height = `${_previewPaneHeight}px`;
+    if (localStorage.getItem(_PREVIEW_HEIGHT_STORAGE_KEY)) {
+      pane.style.height = `${_previewPaneHeight}px`;
+    } else {
+      pane.style.height = '100%';
+    }
   }
   if (toggle) {
     toggle.innerHTML = _previewPaneHidden
@@ -3977,6 +3982,51 @@ function toggleTheme() {
   const saved = _storedTheme();
   const icon = document.getElementById('themeIcon');
   if (icon) icon.className = saved === 'dark' ? 'bi bi-moon-stars-fill' : 'bi bi-sun-fill';
+})();
+
+// ============================================================
+// Collapsible log panel
+// ============================================================
+(function() {
+  function init() {
+    const pane = document.getElementById('rightSplitPane');
+    const logCard = document.getElementById('logCard');
+    const toggle = document.getElementById('logToggleBtn');
+    if (!pane || !logCard || !toggle) return;
+
+    const stored = localStorage.getItem(_LOG_COLLAPSED_STORAGE_KEY);
+    let collapsed = stored === null ? true : stored === 'true';
+
+    function update() {
+      logCard.classList.toggle('log-collapsed', collapsed);
+      pane.classList.toggle('log-collapsed', collapsed);
+      toggle.setAttribute('aria-expanded', String(!collapsed));
+      toggle.title = collapsed ? 'Expand log' : 'Collapse log';
+      toggle.setAttribute('aria-label', collapsed ? 'Expand log' : 'Collapse log');
+      toggle.innerHTML = collapsed
+        ? '<i class="bi bi-chevron-up"></i>'
+        : '<i class="bi bi-chevron-down"></i>';
+      if (collapsed) {
+        logCard.style.flex = '0 0 43px';
+      } else {
+        logCard.style.removeProperty('flex');
+      }
+    }
+
+    toggle.addEventListener('click', () => {
+      collapsed = !collapsed;
+      localStorage.setItem(_LOG_COLLAPSED_STORAGE_KEY, String(collapsed));
+      update();
+    });
+
+    update();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();
 
 // ============================================================

@@ -235,6 +235,9 @@ def test_preview_pane_elements_are_in_template(client):
         "previewVlcBtn",
     ):
         assert f'id="{element_id}"' in html
+    assert 'id="logCard"' in html
+    assert 'id="logToggleBtn"' in html
+    assert 'id="logCardBody"' in html
 
 
 # ---------------------------------------------------------------------------

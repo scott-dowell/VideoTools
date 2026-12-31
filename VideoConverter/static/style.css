@@ -116,7 +116,9 @@ span.badge.badge-paused {
 .main-top-layout > .col-lg-8 { min-width:0; }
 .preview-pane {
   position: relative;
-  height:100%;
+  width:100%;
+  flex:1 1 260px;
+  height:auto;
   min-width:0;
   max-width:none;
   min-height: 0;
@@ -187,6 +189,17 @@ body.preview-resizing, body.preview-resizing * { cursor:row-resize !important; u
 }
 #rightSplitPane.log-collapsed #rightSplitter {
   display:none;
+}
+#rightSplitPane.log-collapsed {
+  flex:0 0 43px !important;
+  min-height:43px !important;
+}
+#rightSplitPane.log-collapsed #currentJobCard {
+  display:none !important;
+}
+.right-column.log-collapsed #videoPreviewPane {
+  height:auto !important;
+  flex:1 1 auto !important;
 }
 #rightSplitPane.log-collapsed #currentJobCard {
   flex:1 1 auto !important;

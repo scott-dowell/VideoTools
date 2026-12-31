@@ -73,10 +73,11 @@ function _updatePreviewVisibility() {
   if (layout) layout.classList.toggle('preview-hidden', _previewPaneHidden);
   if (pane) {
     pane.classList.toggle('preview-hidden', _previewPaneHidden);
-    if (localStorage.getItem(_PREVIEW_HEIGHT_STORAGE_KEY)) {
+    const rightColumn = document.getElementById('rightColumn');
+    if (localStorage.getItem(_PREVIEW_HEIGHT_STORAGE_KEY) && rightColumn && !rightColumn.classList.contains('log-collapsed')) {
       pane.style.height = `${_previewPaneHeight}px`;
-    } else {
-      pane.style.height = '100%';
+    } else if (!rightColumn || !rightColumn.classList.contains('log-collapsed')) {
+      pane.style.removeProperty('height');
     }
   }
   if (toggle) {
@@ -3992,6 +3993,7 @@ function toggleTheme() {
     const pane = document.getElementById('rightSplitPane');
     const logCard = document.getElementById('logCard');
     const toggle = document.getElementById('logToggleBtn');
+    const rightColumn = document.getElementById('rightColumn');
     if (!pane || !logCard || !toggle) return;
 
     const stored = localStorage.getItem(_LOG_COLLAPSED_STORAGE_KEY);
@@ -4000,6 +4002,7 @@ function toggleTheme() {
     function update() {
       logCard.classList.toggle('log-collapsed', collapsed);
       pane.classList.toggle('log-collapsed', collapsed);
+      if (rightColumn) rightColumn.classList.toggle('log-collapsed', collapsed);
       toggle.setAttribute('aria-expanded', String(!collapsed));
       toggle.title = collapsed ? 'Expand log' : 'Collapse log';
       toggle.setAttribute('aria-label', collapsed ? 'Expand log' : 'Collapse log');
